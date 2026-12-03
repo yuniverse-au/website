@@ -75,6 +75,51 @@ writeFileSync(
   buildRemindYuHtml(base, REMIND_YU)
 );
 
+// Legal pages: emitted as real files so GitHub Pages serves them with
+// HTTP 200 (store reviewers and crawlers) instead of via the 404 fallback.
+const LEGAL_PAGES = [
+  {
+    path: 'remind.yu/privacy',
+    title: 'Privacy Policy - remind.yu',
+    description:
+      'remind.yu stores reminders and settings on your device. ' +
+      'No internet permission, no analytics: nothing is sent to us.',
+  },
+  {
+    path: 'remind.yu/terms',
+    title: 'Terms of Use - remind.yu',
+    description: 'The terms of use for remind.yu, the on-device reminder app by Yuniverse Australia.',
+  },
+  {
+    path: 'camcorder/privacy',
+    title: 'Privacy Policy - Camcorder',
+    description:
+      'Camcorder keeps your tapes on your phone. No accounts, no servers, ' +
+      'no analytics: nothing is sent to us.',
+  },
+];
+
+for (const page of LEGAL_PAGES) {
+  const url = `https://yuniverse.au/${page.path}`;
+  const html = base
+    .replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${page.description}" />`)
+    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`)
+    .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${page.title}" />`)
+    .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${page.description}" />`)
+    .replace(/<meta property="twitter:url"[^>]*>/, `<meta property="twitter:url" content="${url}" />`)
+    .replace(/<meta property="twitter:title"[^>]*>/, `<meta property="twitter:title" content="${page.title}" />`)
+    .replace(/<meta property="twitter:description"[^>]*>/, `<meta property="twitter:description" content="${page.description}" />`);
+
+  const outDir = resolve(dist, ...page.path.split('/'));
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(resolve(outDir, 'index.html'), html);
+}
+
 copyFileSync(indexPath, resolve(dist, '404.html'));
 
-console.log('og pages: wrote dist/remind.yu/index.html and dist/404.html');
+console.log(
+  'og pages: wrote dist/remind.yu/index.html, ' +
+    LEGAL_PAGES.map((p) => `dist/${p.path}/index.html`).join(', ') +
+    ' and dist/404.html'
+);

@@ -5,6 +5,7 @@ import BlobCursorDither from "./BlobCursorDither";
 import RemindYu from "./remindyu";
 import Privacy from "./remindyu/privacy";
 import Terms from "./remindyu/terms";
+import CamcorderPrivacy from "./camcorder/privacy";
 import LogoSvg from "./LogoSvg";
 import SocialLinks from "./SocialLinks";
 import "./App.css";
@@ -121,7 +122,7 @@ export default function App() {
     requestAnimationFrame(tick);
   };
 
-  const isRemindYuRoute = currentPath.startsWith("/remind.yu");
+  const isRemindYuRoute = currentPath.startsWith("/remind.yu") || currentPath.startsWith("/camcorder");
 
   useEffect(() => {
     if (isRemindYuRoute) return;
@@ -385,6 +386,9 @@ export default function App() {
   }
   if (currentPath === "/remind.yu/terms" || currentPath === "/remind.yu/terms/") {
     return <Terms />;
+  }
+  if (currentPath === "/camcorder/privacy" || currentPath === "/camcorder/privacy/") {
+    return <CamcorderPrivacy />;
   }
 
   return (
