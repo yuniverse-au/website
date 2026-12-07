@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/gen-og-pages.mjs",
+    "test": "node scripts/test-camcorder-frame.mjs",
     "og:card": "node scripts/gen-og-card.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist --no-history"
+    "predeploy": "npm test && npm run build",
+    "deploy": "gh-pages -d dist --no-history --dotfiles --nojekyll"
   },
   "dependencies": {
     "@react-three/fiber": "^9.3.0",
