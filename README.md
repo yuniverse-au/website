@@ -19,5 +19,5 @@ Static pages in `public/`, copied into `dist/` as they are (no React):
 
 `npm test` checks the `/T` decoder against the app's test codes. `npm run deploy` passes `--dotfiles` (otherwise `.well-known` is not published) and `--nojekyll` (otherwise Jekyll drops `.well-known`).
 
-> **TODO (Dylan): App signing key.** `assetlinks.json` lists two SHA-256 fingerprints. Open Play Console → Test and release → App integrity → App signing, copy the **App signing key certificate** SHA-256, and add it to `sha256_cert_fingerprints` if it isn't already one of them. Without it, App Links won't verify for installs from Google Play. Check afterwards with
-> `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://yuniverse.au&relation=delegate_permission/common.handle_all_urls`
+`assetlinks.json` lists three SHA-256 fingerprints: the two from the app project, and the Play **App signing key certificate** (`deployment_cert.der` from Play Console → Test and release → App integrity, `FC:8E:7F:…:B2:4F`). If Play ever rotates the signing key, add the new fingerprint. Check with
+`https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://yuniverse.au&relation=delegate_permission/common.handle_all_urls`
