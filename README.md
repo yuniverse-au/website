@@ -23,8 +23,8 @@ Static pages in `public/`, copied into `dist/` as they are (no React):
 
 | Fingerprint | Comes from |
 |---|---|
-| `D8:0B:0E:B6:B0:A6:BE:F2:F7:14:EB:68:86:80:C6:4F:84:63:08:C1:58:D9:70:FE:5F:AE:57:2E:29:35:17:58` | The app project (the original two; check there which key each is) |
-| `B6:3B:A8:0F:25:E6:E3:49:8E:3D:B2:60:A5:F7:1C:E0:74:2E:19:81:44:E2:F9:BF:30:34:B4:C7:62:D4:32:F4` | The app project (the original two; check there which key each is) |
+| `D8:0B:0E:B6:B0:A6:BE:F2:F7:14:EB:68:86:80:C6:4F:84:63:08:C1:58:D9:70:FE:5F:AE:57:2E:29:35:17:58` | Upload key |
+| `B6:3B:A8:0F:25:E6:E3:49:8E:3D:B2:60:A5:F7:1C:E0:74:2E:19:81:44:E2:F9:BF:30:34:B4:C7:62:D4:32:F4` | Android Debug key: lets your own debug builds open links |
 | `FC:8E:7F:0A:5D:71:21:11:46:EE:93:C2:34:07:50:4D:FE:B7:13:0E:A2:72:DB:6D:D0:36:28:0C:DD:DB:B2:4F` | `deployment_cert.der`: Play app signing key certificate |
 | `51:EB:AE:28:AC:47:96:63:D2:A9:AE:57:3D:0D:0C:32:80:96:CA:AF:68:98:14:29:4D:F9:67:55:E0:C1:BB:5D` | `hybrid_classical_cert.der` |
 | `26:BB:B3:3E:6E:98:B9:0B:E2:69:8D:27:BF:B0:99:41:33:C9:CF:DA:97:82:45:2A:E6:BA:B9:CA:A1:BF:2E:66` | `hybrid_pqc_cert.der` |
