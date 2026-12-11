@@ -481,7 +481,7 @@ export default function RemindYu() {
         </div>
         <div className="rmy-topbar__right">
           <span className="rmy-topbar__live">v1.4 · live on play store</span>
-          <a href="/remind.yu/privacy">privacy</a>
+          <a href="/remind.yu/privacy/">privacy</a>
           <a href={PLAY_URL} target="_blank" rel="noopener noreferrer">get the app</a>
         </div>
       </header>
@@ -634,7 +634,7 @@ export default function RemindYu() {
                 technically incapable of sending data anywhere — no analytics,
                 no telemetry, no ad ids.
               </p>
-              <a className="rmy-cta" href="/remind.yu/privacy" style={{ marginTop: "1rem" }}>
+              <a className="rmy-cta" href="/remind.yu/privacy/" style={{ marginTop: "1rem" }}>
                 <span className="rmy-cta__label">read the privacy policy</span>
                 <span className="rmy-cta__arrow" aria-hidden="true">→</span>
               </a>
@@ -706,9 +706,9 @@ export default function RemindYu() {
           <span>© 2026 yuniverse australia</span>
           <span>revolves around you.</span>
           <span>
-            <a href="/remind.yu/privacy">privacy</a>
+            <a href="/remind.yu/privacy/">privacy</a>
             &nbsp;/&nbsp;
-            <a href="/remind.yu/terms">terms</a>
+            <a href="/remind.yu/terms/">terms</a>
           </span>
         </footer>
 
