@@ -7,9 +7,10 @@
  * while the SPA bundle it loads still resolves the route client-side.
  *
  * It also produces dist/404.html (the GitHub Pages SPA fallback), which must
- * keep the home-page meta — so it is a plain copy of dist/index.html.
+ * keep the home-page meta — so it is a copy of dist/index.html, minus the
+ * home canonical (replaced by noindex).
  */
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,7 +24,9 @@ const REMIND_YU = {
   description:
     "it nags you. so you never forget. free, private, on-device — " +
     "no account, no servers, no internet permission.",
-  url: 'https://yuniverse.au/remind.yu',
+  // Trailing slash: GitHub Pages serves this folder at /remind.yu/ and
+  // redirects /remind.yu there, so the slash form is the canonical URL.
+  url: 'https://yuniverse.au/remind.yu/',
   image: 'https://yuniverse.au/images/remindyu/og-remind-yu.png',
   imageAlt: 'remind.yu — private by default. unignorable by design.',
 };
@@ -31,6 +34,10 @@ const REMIND_YU = {
 function buildRemindYuHtml(html, m) {
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${m.title}</title>`)
+    .replace(
+      /<link rel="canonical"[^>]*>/,
+      `<link rel="canonical" href="${m.url}" />`
+    )
     .replace(
       /<meta name="description"[^>]*>/,
       `<meta name="description" content="${m.description}" />`
@@ -100,9 +107,12 @@ const LEGAL_PAGES = [
 ];
 
 for (const page of LEGAL_PAGES) {
-  const url = `https://yuniverse.au/${page.path}`;
+  // Trailing slash: each page is a folder's index.html, which GitHub Pages
+  // serves at the slash URL (the no-slash URL redirects there).
+  const url = `https://yuniverse.au/${page.path}/`;
   const html = base
     .replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`)
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${page.description}" />`)
     .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${page.title}" />`)
@@ -116,7 +126,15 @@ for (const page of LEGAL_PAGES) {
   writeFileSync(resolve(outDir, 'index.html'), html);
 }
 
-copyFileSync(indexPath, resolve(dist, '404.html'));
+// The 404 fallback must not claim to be the home page to crawlers: drop the
+// home canonical and mark it noindex. It is otherwise a copy of index.html.
+writeFileSync(
+  resolve(dist, '404.html'),
+  base.replace(
+    /<link rel="canonical"[^>]*>/,
+    '<meta name="robots" content="noindex" />'
+  )
+);
 
 console.log(
   'og pages: wrote dist/remind.yu/index.html, ' +

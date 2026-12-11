@@ -400,11 +400,11 @@ export default function App() {
 
       <h3 className="legal legal--link">
         © 2026 Yuniverse Australia. All rights reserved.
-        <a className="legal__anchor" href="/remind.yu/privacy">
+        <a className="legal__anchor" href="/remind.yu/privacy/">
           Privacy Policy
         </a>
         <span style={{ margin: '0 0.7em' }}>|</span>
-        <a className="legal__anchor" href="/remind.yu/terms">
+        <a className="legal__anchor" href="/remind.yu/terms/">
           Terms of Use
         </a>
       </h3>
