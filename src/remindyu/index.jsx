@@ -148,7 +148,7 @@ function Ring() {
       const s = cv.clientWidth, dpr = window.devicePixelRatio || 1;
       if (!s) return;
       const px = Math.round(s * dpr);
-      if (cv.width !== px) cv.width = cv.height = px;
+      if (cv.width !== px || cv.height !== px) { cv.width = px; cv.height = px; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, s, s);
       const c = s / 2, R = s * 0.48, r = R * 0.8, g = Math.max(2, Math.round(s / 110));
