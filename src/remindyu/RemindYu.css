@@ -1,923 +1,141 @@
 @import url('../css/humanoid.css');
 
-/* ============================================================
-   remind.yu — live system redesign
-   monochrome bone surface, brutalist borders, mono meta type.
-   wordmark in Humanoid; everything else in Satoshi.
-   ============================================================ */
-
-:root {
-  /* core monochrome spine */
-  --rmy-bg:           #c4c4c4;
-  --rmy-on:           #191919;
-  --rmy-on-mute:      rgba(0, 0, 0, 0.55);
-  --rmy-on-dim:       rgba(0, 0, 0, 0.32);
-  --rmy-rule:         rgba(0, 0, 0, 0.18);
-  --rmy-rule-faint:   rgba(0, 0, 0, 0.10);
-  --rmy-anchor:       #191919;
-
-  /* type */
-  --rmy-font-sans:    'Satoshi-Variable', -apple-system, BlinkMacSystemFont, "Segoe UI",
-                      Roboto, Helvetica, Arial, sans-serif;
-  --rmy-font-display: 'Humanoid', var(--rmy-font-sans);
-  --rmy-font-mono:    ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
-  --rmy-fs-mono-sm:   0.72rem;
-  --rmy-fs-mono-xs:   0.62rem;
-  --rmy-track-mono:   0.04em;
-
-  /* motion */
-  --rmy-ease:         cubic-bezier(.22, 1, .36, 1);
-  --rmy-ease-in:      cubic-bezier(.64, 0, .78, 0);
-
-  /* spacing */
-  --rmy-pad-x:        clamp(1.25rem, 6vw, 6rem);
-}
-
-.rmy {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  min-height: 100vh;
-  background: var(--rmy-bg);
-  color: var(--rmy-on);
-  font-family: var(--rmy-font-sans);
-  font-feature-settings: "ss01" on, "tnum" on;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-
-.rmy h1, .rmy h2, .rmy h3, .rmy p, .rmy a, .rmy span,
-.rmy li, .rmy button, .rmy figcaption, .rmy label {
-  text-transform: lowercase;
-}
-
-/* ============================================================
-   Top bar — fixed, mono meta type, status pulse
-   ============================================================ */
-
-.rmy-topbar {
-  position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: clamp(0.9rem, 1.6vw, 1.4rem) var(--rmy-pad-x);
-  background: var(--rmy-bg);
-  border-bottom: 1px solid var(--rmy-rule-faint);
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-sm);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  transition: opacity 0.4s var(--rmy-ease);
-}
-
-/* Intro fade — only applied when JS opts in via data-rmy-intro and the
-   user has not requested reduced motion. Default state is visible so
-   the page stays accessible if JS errors or never runs. */
-.rmy[data-rmy-intro="on"] .rmy-topbar,
-.rmy[data-rmy-intro="on"] .rmy-caption,
-.rmy[data-rmy-intro="on"] .rmy-lede,
-.rmy[data-rmy-intro="on"] .rmy-sub,
-.rmy[data-rmy-intro="on"] .rmy-hero .rmy-cta,
-.rmy[data-rmy-intro="on"] .rmy-stage {
-  opacity: 0;
-}
-
-.rmy[data-rmy-intro="on"] .rmy-topbar.is-in { opacity: 1; }
-
-.rmy-topbar__mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  color: var(--rmy-on);
-}
-
-.rmy-topbar__home {
-  display: inline-flex;
-  align-items: center;
-  color: var(--rmy-on);
-  text-decoration: none;
-  transition: opacity 0.2s var(--rmy-ease);
-}
-
-.rmy-topbar__home:hover { opacity: 0.7; }
-
-.rmy-topbar__yuni {
-  display: inline-block;
-  height: 22px;
-  width: auto;
-  color: #191919;
-  fill: #191919;
-}
-
-.rmy-topbar__divider {
-  color: var(--rmy-on-mute);
-  user-select: none;
-  font-family: var(--rmy-font-mono);
-}
-
-.rmy-topbar__wordmark {
-  font-family: var(--rmy-font-display);
-  font-weight: 400;
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
-  color: var(--rmy-on);
-  text-decoration: none;
-  text-transform: none;
-  line-height: 1;
-}
-
-.rmy-topbar__right {
-  display: flex;
-  align-items: center;
-  gap: 1.4rem;
-}
-
-.rmy-topbar a {
-  color: inherit;
-  text-decoration: none;
-  transition: color 0.2s var(--rmy-ease);
-}
-
-.rmy-topbar a:hover { color: var(--rmy-on); }
-
-.rmy-topbar__live::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: var(--rmy-on);
-  margin-right: 0.4rem;
-  vertical-align: middle;
-  animation: rmy-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes rmy-pulse {
-  0%, 100% { opacity: 0.25; }
-  50%      { opacity: 1; }
-}
-
-/* ============================================================
-   Hero — eyebrow caption, dither orb, Humanoid wordmark
-   ============================================================ */
-
-.rmy-hero {
-  position: relative;
-  min-height: 100vh;
-  width: 100%;
-  box-sizing: border-box;
-  padding: clamp(6rem, 11vh, 9rem) var(--rmy-pad-x) clamp(3rem, 8vh, 6rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-/* Animated intro caption (fades in then out before wordmark splits in) */
-.rmy-caption {
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-sm);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  margin: 0 0 clamp(1.4rem, 3vh, 2.4rem);
-  text-transform: lowercase;
-  transition: opacity 0.05s linear;
-}
-
-/* Dither orb */
-.rmy-dither {
-  position: relative;
-  width: clamp(200px, 24vmin, 360px);
-  height: clamp(200px, 24vmin, 360px);
-  border-radius: 50%;
-  overflow: hidden;
-  margin: 0 0 clamp(1.6rem, 4vh, 3rem);
-  pointer-events: none;
-  background: var(--rmy-bg);
-}
-
-.rmy-dither canvas { background: var(--rmy-bg); }
-
-.rmy-dither__cover {
-  position: absolute;
-  inset: 0;
-  background: var(--rmy-bg);
-  z-index: 1;
-  pointer-events: none;
-}
-
-.rmy-dither__inner {
-  position: absolute;
-  inset: 14%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-.rmy-dither__bg {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--rmy-anchor);
-  transition: opacity 280ms ease;
-}
-
-.rmy-dither__logo {
-  width: 55%;
-  height: auto;
-  position: relative;
-  z-index: 1;
-  fill: var(--rmy-bg);
-}
-
-/* Wordmark */
-.rmy-wordmark-wrap {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-
-.rmy-wordmark {
-  font-family: var(--rmy-font-display);
-  font-weight: 400;
-  font-size: clamp(3.8rem, 11.5vw, 11.5rem);
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  color: var(--rmy-on);
-  margin: 0;
-  text-transform: none;
-}
-
-.rmy-lede {
-  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
-  font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-  color: var(--rmy-on);
-  margin: 1.4rem 0 0.6rem;
-  max-width: 18ch;
-}
-
-.rmy-sub {
-  font-size: clamp(0.95rem, 1.25vw, 1.1rem);
-  line-height: 1.6;
-  color: var(--rmy-on-mute);
-  margin: 0 0 2.2rem;
-  max-width: 44ch;
-}
-
-/* ============================================================
-   CTA — brutal split box with separator and arrow column
-   ============================================================ */
-
-.rmy-cta {
-  display: inline-grid;
-  grid-template-columns: 1fr auto;
-  align-items: stretch;
-  border: 2px solid var(--rmy-on);
-  background: var(--rmy-on);
-  color: var(--rmy-bg);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: clamp(0.85rem, 1.05vw, 0.95rem);
-  letter-spacing: 0.02em;
-  transition: background 0.2s var(--rmy-ease), color 0.2s var(--rmy-ease);
-}
-
-.rmy-cta__label { padding: 0.95em 1.3em; }
-
-.rmy-cta__arrow {
-  padding: 0 1em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-left: 2px solid var(--rmy-on);
-  background: transparent;
-  font-size: 1.1em;
-  transition: background 0.2s var(--rmy-ease), color 0.2s var(--rmy-ease);
-}
-
-.rmy-cta:hover {
-  background: transparent;
-  color: var(--rmy-on);
-}
-
-.rmy-cta:hover .rmy-cta__arrow {
-  background: var(--rmy-on);
-  color: var(--rmy-bg);
-}
-
-.rmy-cta--big .rmy-cta__label {
-  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
-  padding: 1.15em 1.6em;
-}
-
-/* ============================================================
-   Section primitives
-   ============================================================ */
-
-.rmy-section {
-  width: 100%;
-  box-sizing: border-box;
-  padding: clamp(5rem, 12vh, 9rem) var(--rmy-pad-x);
-  border-top: 1px solid var(--rmy-rule-faint);
-}
-
-.rmy-h2 {
-  font-size: clamp(2rem, 5.4vw, 4.6rem);
-  font-weight: 500;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  color: var(--rmy-on);
-  margin: 0 0 0.8em;
-  max-width: 19ch;
-  text-wrap: balance;
-}
-
-.rmy-body {
-  font-size: clamp(1rem, 1.25vw, 1.15rem);
-  line-height: 1.65;
-  color: var(--rmy-on-mute);
-  max-width: 52ch;
-  margin: 0 0 1.2em;
-}
-
-.rmy-body strong {
-  color: var(--rmy-on);
-  font-weight: 500;
-}
-
-/* Section head row — mono title with status pulse on the right */
-.rmy-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-sm);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  border-top: 2px solid var(--rmy-on);
-  padding-top: 1rem;
-  margin-bottom: clamp(2rem, 4vh, 3rem);
-}
-
-.rmy-head__title {
-  color: var(--rmy-on);
-  font-weight: 600;
-}
-
-.rmy-head__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.rmy-head__status.is-live::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  background: var(--rmy-on);
-  animation: rmy-pulse 1.4s ease-in-out infinite;
-}
-
-/* ============================================================
-   01 / the nag — live notification demo
-   ============================================================ */
-
-.rmy-demo {
-  display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
-}
-
-.rmy-demo__copy h2 {
-  font-size: clamp(2.4rem, 5.4vw, 4.6rem);
-  font-weight: 500;
-  line-height: 1.0;
-  letter-spacing: -0.02em;
-  margin: 0 0 0.8em;
-  max-width: 14ch;
-  text-wrap: balance;
-  color: var(--rmy-on);
-}
-
-.rmy-demo__copy h2 em {
-  font-style: italic;
-  font-family: var(--rmy-font-display);
-  color: var(--rmy-on-mute);
-}
-
-.rmy-stack {
-  position: relative;
-  border: 2px solid var(--rmy-on);
-  padding: clamp(1rem, 2vw, 1.5rem);
-  background: transparent;
-  height: 32rem;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-
-.rmy-stack__label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-xs);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-}
-
-.rmy-stack__label .now { color: var(--rmy-on); }
-
-.rmy-stack__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  flex: 1;
-  align-items: stretch;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.rmy-stack__caption {
-  margin: auto 0 0;
-  padding-top: 1.4rem;
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-xs);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  border-top: 1px solid var(--rmy-rule-faint);
-}
-
-.rmy-stack__caption span { color: var(--rmy-on); }
-
-.rmy-noti {
-  display: grid;
-  grid-template-columns: 40px 1fr auto;
-  gap: 0.85rem;
-  align-items: center;
-  padding: 0.85rem 1rem;
-  background: var(--rmy-bg);
-  border: 1.5px solid var(--rmy-on);
-  color: var(--rmy-on);
-  flex-shrink: 0;
-  opacity: 0;
-  transform: translateY(-12px);
-  transition: opacity 0.28s var(--rmy-ease-in), transform 0.34s cubic-bezier(.32, .72, .32, 1);
-  will-change: transform, opacity;
-}
-
-.rmy-noti.is-in {
-  transform: translateY(0);
-  transition: opacity 0.32s var(--rmy-ease), transform 0.38s var(--rmy-ease);
-}
-
-.rmy-noti.is-out {
-  opacity: 0 !important;
-  transform: translateX(140%) rotate(6deg);
-}
-
-/* Tap-done clear — gentle fade-down for the whole pile at once. */
-.rmy-noti.is-cleared {
-  opacity: 0 !important;
-  transform: translateY(8px) scale(0.97);
-  transition: opacity 0.45s var(--rmy-ease), transform 0.45s var(--rmy-ease);
-}
-
-/* Done button — appears on the top card at the finale, pulses while
-   prompting, inverts on "press", then the whole pile fades clear. */
-.rmy-noti__done {
-  font-family: var(--rmy-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: var(--rmy-track-mono);
-  padding: 0.45rem 0.75rem;
-  background: transparent;
-  color: var(--rmy-on);
-  border: 1.5px solid var(--rmy-on);
-  text-transform: uppercase;
-  user-select: none;
-  transition: background 0.18s var(--rmy-ease),
-              color 0.18s var(--rmy-ease),
-              transform 0.16s var(--rmy-ease);
-}
-
-.rmy-noti__done.is-pressed {
-  background: var(--rmy-on);
-  color: var(--rmy-bg);
-  transform: scale(0.97);
-}
-
-.rmy-noti.is-shake {
-  animation: rmy-noti-shake 0.4s var(--rmy-ease);
-}
-
-@keyframes rmy-noti-shake {
-  0%, 100% { transform: translateX(0); }
-  20%      { transform: translateX(-5px); }
-  40%      { transform: translateX(5px); }
-  60%      { transform: translateX(-3px); }
-  80%      { transform: translateX(3px); }
-}
-
-.rmy-noti__icon {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  background: var(--rmy-on);
-  color: var(--rmy-bg);
-  font-size: 0.7rem;
-  font-family: var(--rmy-font-mono);
-  letter-spacing: var(--rmy-track-mono);
-}
-
-.rmy-noti__body { min-width: 0; }
-
-.rmy-noti__title {
-  font-size: 0.92rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.rmy-noti__sub {
-  font-size: 0.82rem;
-  color: var(--rmy-on-mute);
-  margin: 4px 0 0;
-}
-
-.rmy-noti__time {
-  font-family: var(--rmy-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  margin: 2px 0 0;
-}
-
-.rmy-noti__chip {
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-xs);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  padding: 0.35rem 0.55rem;
-  border: 1px dashed var(--rmy-rule);
-}
-
-/* ============================================================
-   02 / linked reminders — auto-looping chain
-   ============================================================ */
-
-.rmy-chain {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
-}
-
-.rmy-chain__copy h2 {
-  font-size: clamp(2.2rem, 5vw, 4.2rem);
-  font-weight: 500;
-  line-height: 1.0;
-  letter-spacing: -0.02em;
-  margin: 0 0 0.8em;
-  max-width: 14ch;
-  text-wrap: balance;
-  color: var(--rmy-on);
-}
-
-.rmy-chain__board {
-  border: 2px solid var(--rmy-on);
-  padding: clamp(1.5rem, 3vw, 2.5rem);
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.rmy-chain__node {
-  position: relative;
-  display: grid;
-  grid-template-columns: 36px 1fr auto auto;
-  gap: 1rem;
-  align-items: center;
-  padding: 0.85rem 1rem;
-  background: var(--rmy-bg);
-  border: 1.5px solid var(--rmy-on);
-  color: var(--rmy-on);
-  user-select: none;
-  transition: background 0.25s var(--rmy-ease),
-              color 0.25s var(--rmy-ease),
-              opacity 0.35s var(--rmy-ease);
-}
-
-.rmy-chain__node.is-done { opacity: 0.55; }
-
-/* Firing — the reminder is going off right now: inverted ink fill,
-   short, sharp vibration to read as a buzz. */
-.rmy-chain__node.is-firing {
-  background: var(--rmy-on);
-  color: var(--rmy-bg);
-  animation: rmy-chain-vibrate 0.55s ease-in-out infinite;
-}
-
-.rmy-chain__node.is-firing .rmy-chain__handle,
-.rmy-chain__node.is-firing .rmy-chain__when {
-  color: rgba(255, 255, 255, 0.55);
-}
-
-@keyframes rmy-chain-vibrate {
-  0%, 100% { transform: translateX(0); }
-  10%      { transform: translateX(-1.6px); }
-  25%      { transform: translateX(1.6px); }
-  40%      { transform: translateX(-1.2px); }
-  55%      { transform: translateX(1.2px); }
-  70%      { transform: translateX(-0.8px); }
-  85%      { transform: translateX(0.8px); }
-}
-
-.rmy-chain__handle {
-  font-family: var(--rmy-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-}
-
-.rmy-chain__name {
-  font-size: 1rem;
-  font-weight: 500;
-}
-
-.rmy-chain__when {
-  font-family: var(--rmy-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-}
-
-.rmy-chain__check {
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--rmy-font-mono);
-  font-size: 0.7rem;
-  transition: background 0.25s var(--rmy-ease);
-}
-
-.rmy-chain__node.is-done .rmy-chain__check {
-  background: var(--rmy-on);
-  border-color: var(--rmy-on);
-  color: var(--rmy-bg);
-}
-
-/* Pie-chart countdown — the next reminder in the chain is waiting on
-   its configured interval before firing. Fills the check circle from
-   0% to 100% over WAITING_MS. */
-@property --rmy-pie {
-  syntax: "<percentage>";
-  initial-value: 0%;
-  inherits: false;
-}
-
-.rmy-chain__check.is-counting {
-  background: conic-gradient(currentColor var(--rmy-pie, 0%), transparent 0);
-  animation: rmy-chain-pie 3000ms linear forwards;
-}
-
-@keyframes rmy-chain-pie {
-  from { --rmy-pie: 0%; }
-  to   { --rmy-pie: 100%; }
-}
-
-.rmy-chain__edge {
-  height: 18px;
-  margin-left: 17px;
-  border-left: 2px dashed var(--rmy-rule);
-  width: 0;
-  transition: border-color 0.35s var(--rmy-ease);
-}
-
-.rmy-chain__edge.is-traversed {
-  border-left-color: var(--rmy-on);
-  border-left-style: solid;
-}
-
-/* ============================================================
-   03 / privacy meter
-   ============================================================ */
-
-.rmy-priv {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
-}
-
-.rmy-priv__copy h2 {
-  font-size: clamp(2.2rem, 5vw, 4.2rem);
-  font-weight: 500;
-  line-height: 1.0;
-  letter-spacing: -0.02em;
-  margin: 0 0 0.8em;
-  max-width: 16ch;
-  text-wrap: balance;
-  color: var(--rmy-on);
-}
-
-.rmy-meters {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-}
-
-.rmy-mrow {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 1rem 1.1rem;
-  border: 1.5px solid var(--rmy-on);
-  background: transparent;
-}
-
-.rmy-mrow__name {
-  font-family: var(--rmy-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-}
-
-.rmy-mrow__name strong {
-  color: var(--rmy-on);
-  font-weight: 500;
-  letter-spacing: 0;
-  font-family: var(--rmy-font-sans);
-  font-size: 1rem;
-  display: block;
-  margin-bottom: 0.3rem;
-  text-transform: lowercase;
-}
-
-.rmy-mrow__val {
-  font-family: var(--rmy-font-mono);
-  font-size: 1.4rem;
-  font-weight: 600;
-  color: var(--rmy-on);
-}
-
-/* ============================================================
-   04 / screenshots — horizontal scroller
-   ============================================================ */
-
-.rmy-shots {
-  margin-top: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  display: flex;
-  gap: clamp(1.5rem, 2.5vw, 2rem);
-  padding: 0.5rem 0 2rem;
-}
-
-.rmy-shots::-webkit-scrollbar { height: 6px; }
-.rmy-shots::-webkit-scrollbar-thumb { background: var(--rmy-on); }
-
-.rmy-shots__cell {
-  flex: 0 0 clamp(220px, 22vw, 280px);
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  margin: 0;
-}
-
-.rmy-shots__meta {
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-xs);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
-  display: flex;
-  justify-content: space-between;
-}
-
-.rmy-shots__cap {
-  font-size: 0.9rem;
-  color: var(--rmy-on);
-  line-height: 1.4;
-  max-width: 24ch;
-}
-
-/* Phone mockup — used in the screenshots scroller */
-.rmy-phone {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 9 / 19;
-  border: 2px solid var(--rmy-on);
-  border-radius: 28px;
-  background: var(--rmy-on);
-  padding: 6px;
-  box-sizing: border-box;
-}
-
-.rmy-phone__screen {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  border-radius: 22px;
-  background: #cbcbcb;
-}
-
-/* ============================================================
-   05 / final CTA
-   ============================================================ */
-
-.rmy-final {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-.rmy-final__h {
-  font-family: var(--rmy-font-display);
-  font-size: clamp(2.8rem, 7vw, 6rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  color: var(--rmy-on);
-  margin: 0;
-  max-width: 16ch;
-  text-transform: none;
-  text-wrap: balance;
-}
-
-.rmy-final__h em {
+/* Roboto, self-hosted (latin, variable weight). The app itself uses Roboto. */
+@font-face {
+  font-family: 'Roboto';
   font-style: normal;
-  font-family: var(--rmy-font-mono);
-  font-size: 0.5em;
-  letter-spacing: var(--rmy-track-mono);
-  display: block;
-  margin-top: 1rem;
-  color: var(--rmy-on-mute);
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fonts/roboto/roboto-latin-variable.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ============================================================
-   Footer
-   ============================================================ */
-
-.rmy-footer {
-  border-top: 1px solid var(--rmy-rule);
-  padding: 1.4rem var(--rmy-pad-x);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  font-family: var(--rmy-font-mono);
-  font-size: var(--rmy-fs-mono-sm);
-  letter-spacing: var(--rmy-track-mono);
-  color: var(--rmy-on-mute);
+/*
+ * remind.yu landing page. The look follows the app's own interface:
+ * grey cards, black pill toggles, coloured icon tiles, Roboto, and the
+ * dithered circle from the app's opening screen.
+ */
+.rmy2 {
+  color-scheme: light;
+  --bg: #cccccc;
+  --card: #d3d3d3;
+  --tile: #c2c2c2;
+  --ink: #171717;
+  --grey: #5d5d5d;
+  --miss: #a85856;
+  --r: 24px;
+  --pad: clamp(16px, 4vw, 40px);
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 "Roboto", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
+.rmy2 *, .rmy2 *::before, .rmy2 *::after { box-sizing: border-box; min-width: 0; margin: 0; padding: 0; }
+.rmy2 h1, .rmy2 h2, .rmy2 h3 { font-family: inherit; }
+.rmy2 a, .rmy2 a:hover { color: inherit; }
+.rmy2 img { display: block; max-width: 100%; }
+.rmy2 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; border-radius: 0; transition: none; }
+.rmy2 button:focus-visible, .rmy2 a:focus-visible, .rmy2 .shots:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.rmy2 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--pad); }
 
-.rmy-footer a {
-  color: inherit;
-  text-decoration: none;
-  transition: color 0.2s var(--rmy-ease);
+/* top bar, like the app's toolbar */
+.rmy2 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; }
+.rmy2 .bar .name { font: 400 26px/1 "Humanoid", "Roboto", sans-serif; text-decoration: none; }
+.rmy2 .bar nav { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; }
+.rmy2 .bar nav a { text-decoration: none; padding: 10px 12px; border-radius: 12px; }
+.rmy2 .bar nav a:hover { background: var(--tile); }
+.rmy2 .bar nav .get, .rmy2 .bar nav .get:hover { background: var(--ink); color: #ececec; }
+
+/* shared bits from the app */
+.rmy2 .card { background: var(--card); border-radius: var(--r); padding: clamp(18px, 3vw, 32px); }
+.rmy2 .tile { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--tile); display: grid; place-items: center; }
+.rmy2 .tile svg { width: 22px; height: 22px; fill: currentColor; }
+.rmy2 .seg { display: flex; background: var(--tile); border-radius: 14px; padding: 3px; gap: 2px; }
+.rmy2 .seg button { flex: 1; min-height: 44px; border-radius: 11px; font-size: 14px; font-weight: 500; color: #3a3a3a; }
+.rmy2 .seg button[aria-pressed=true] { background: var(--ink); color: #e9e9e9; }
+.rmy2 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 14px; font-weight: 500; font-size: 15px; text-decoration: none; }
+.rmy2 .btn.dark, .rmy2 .btn.dark:hover { background: var(--ink); color: #ececec; }
+.rmy2 .btn.out { border: 1.5px solid var(--ink); }
+.rmy2 .label { font-size: 14px; font-weight: 500; margin: 20px 0 8px; }
+.rmy2 .help { font-size: 14px; color: var(--grey); margin-top: 10px; min-height: 2.8em; }
+
+/* hero */
+.rmy2 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 32px); padding: clamp(24px, 5vw, 56px) 0 clamp(20px, 3vw, 32px); align-items: stretch; }
+.rmy2 .count { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(28px, 5vw, 56px) 20px; }
+.rmy2 .ring { width: min(300px, 62vw); aspect-ratio: 1; }
+.rmy2 .count h1 { font-weight: 300; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 1.05; letter-spacing: -.01em; margin-top: 22px; }
+.rmy2 .count p { color: var(--grey); font-size: clamp(1.05rem, 1.8vw, 1.25rem); margin-top: 6px; }
+.rmy2 .count .btn { margin-top: 26px; }
+
+/* try it: the day list */
+.rmy2 .day h2, .rmy2 .feat h2, .rmy2 .shots-card h2 { font-weight: 400; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.15; }
+.rmy2 .day .sub { color: var(--grey); margin-top: 4px; }
+.rmy2 .item { display: flex; gap: 14px; align-items: center; margin-top: 28px; transition: opacity .3s, transform .35s cubic-bezier(.22, 1, .36, 1); }
+.rmy2 .item b { display: block; font-weight: 500; font-size: 17px; }
+.rmy2 .item small { display: block; font-size: 14px; color: var(--grey); }
+.rmy2 .item small.miss { color: var(--miss); }
+.rmy2 .item.away { opacity: 0; transform: translateX(40px); }
+.rmy2 .item.nudge { animation: rmy2-nudge .45s; }
+@keyframes rmy2-nudge { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.rmy2 .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.rmy2 .log { margin-top: 14px; font-size: 15px; min-height: 1.5em; }
+.rmy2 .log button { text-decoration: underline; text-underline-offset: 3px; font-size: 14px; color: var(--grey); margin-left: 6px; min-height: 44px; }
+
+/* feature cards */
+.rmy2 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 32px); padding-bottom: clamp(20px, 3vw, 32px); }
+.rmy2 .feat p.lead { margin-top: 8px; color: #333; max-width: 34em; }
+.rmy2 .chain { margin-top: 18px; display: grid; gap: 8px; }
+.rmy2 .row { display: flex; align-items: center; gap: 14px; background: #dadada; border-radius: 16px; padding: 10px 12px; }
+.rmy2 .row b { display: block; font-weight: 500; }
+.rmy2 .row small { display: block; font-size: 13px; color: var(--grey); }
+.rmy2 .link { width: 2px; height: 14px; background: var(--ink); margin-left: 33px; border-radius: 1px; }
+.rmy2 .sw { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.rmy2 .sw button { width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
+.rmy2 .sw button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--ink); }
+.rmy2 .preview { display: flex; align-items: center; gap: 14px; margin-top: 20px; background: #dadada; border-radius: 16px; padding: 12px; }
+.rmy2 .preview .tile { color: var(--c); }
+.rmy2 .preview small { display: block; color: var(--grey); font-size: 14px; }
+.rmy2 .wide-card { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
+
+/* privacy */
+.rmy2 .priv { background: var(--ink); color: #e4e4e4; }
+.rmy2 .priv h2 { font-weight: 300; font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.1; }
+.rmy2 .priv p { color: #a9a9a9; max-width: 34em; }
+.rmy2 .priv a { display: inline-block; margin-top: 18px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+
+/* screens */
+.rmy2 .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; margin-top: 20px; }
+.rmy2 .shots figure { flex: 0 0 clamp(170px, 22vw, 230px); scroll-snap-align: start; }
+.rmy2 .shots img { border-radius: 22px; width: 100%; height: auto; aspect-ratio: 1280 / 2856; background: var(--tile); }
+.rmy2 .shots figcaption { font-size: 14px; color: var(--grey); margin-top: 10px; }
+.rmy2 .nav { display: flex; gap: 8px; margin-top: 4px; }
+.rmy2 .nav button { width: 44px; height: 44px; border-radius: 12px; background: var(--tile); font-size: 22px; }
+
+.rmy2 .end { text-align: center; padding: clamp(48px, 8vw, 96px) 0 24px; }
+.rmy2 .end h2 { font-weight: 300; font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1.1; }
+.rmy2 .end .btn { margin-top: 24px; }
+.rmy2 .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; font-size: 13px; color: var(--grey); padding: 24px 0 40px; }
+
+/* intro, like the app's opening: dither blooms, bell and wordmark rise in */
+.rmy2 .intro { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-items: center; transition: opacity .5s; }
+.rmy2 .intro[hidden] { display: none; }
+.rmy2 .intro.out { opacity: 0; pointer-events: none; }
+.rmy2 .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.rmy2 .intro-in { position: relative; text-align: center; }
+.rmy2 .badge { width: clamp(84px, 12vw, 124px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: var(--ink); display: grid; place-items: center; opacity: 0; transform: scale(.85); transition: opacity .5s .15s, transform .7s .15s cubic-bezier(.22, 1, .36, 1); }
+.rmy2 .badge svg { width: 46%; fill: var(--bg); }
+.rmy2 .intro-mark { font: 400 clamp(3rem, 11vw, 8.5rem)/1 "Humanoid", "Roboto", sans-serif; margin-top: 18px; letter-spacing: -.02em; }
+.rmy2 .intro-mark span { display: inline-block; opacity: 0; transform: translateY(22px); transition: opacity .6s, transform .7s cubic-bezier(.22, 1, .36, 1); transition-delay: calc(.45s + var(--i) * 60ms); }
+.rmy2 .intro.go .badge, .rmy2 .intro.go .intro-mark span { opacity: 1; transform: none; }
+.rmy2 .skip { position: absolute; right: var(--pad); bottom: var(--pad); min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--tile); font-weight: 500; font-size: 14px; }
+
+@media (max-width: 820px) {
+  .rmy2 .hero, .rmy2 .grid, .rmy2 .wide-card { grid-template-columns: minmax(0, 1fr); }
+  .rmy2 .bar nav a:not(.get) { display: none; }
 }
-
-.rmy-footer a:hover { color: var(--rmy-on); }
-
-/* ============================================================
-   Responsive
-   ============================================================ */
-
-@media (max-width: 900px) {
-  .rmy-demo,
-  .rmy-chain,
-  .rmy-priv {
-    grid-template-columns: 1fr;
-  }
-  .rmy-stack { height: 28rem; }
+@media (prefers-reduced-motion: reduce) {
+  .rmy2 .item { transition: none; }
+  .rmy2 .item.nudge { animation: none; }
 }
-
-@media (max-width: 720px) {
-  :root { --rmy-pad-x: clamp(1.25rem, 6vw, 2rem); }
-  .rmy-topbar {
-    padding-left: 1rem;
-    padding-right: 1rem;
-    font-size: 0.66rem;
-  }
-  .rmy-topbar__right { gap: 0.8rem; }
-  .rmy-topbar__live { display: none; }
-}
-

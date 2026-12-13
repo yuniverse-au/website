@@ -1,442 +1,298 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Dither from "../Dither";
-import LogoSvg from "../LogoSvg";
-import SplitText from "./SplitText";
+import { useEffect, useRef, useState } from "react";
 import "./RemindYu.css";
 
 const PLAY_URL =
   "https://play.google.com/store/apps/details?id=au.yuniverse.remindyu&pcampaignid=yuniverse_website";
 
+const BELL =
+  "M278.03,221.41l5.83-84.49-41.61-75.24-52.3-21.2V14.97l-14.97-14.97h-35.39l-14.97,14.97v25.52l-52.3,21.2-41.61,75.24,5.83,84.49L0,262.72l15.17,56.86h284.26l15.17-56.86-36.55-41.31ZM166.44,35.59h-18.29v-6.68l3.9-3.9h10.5l3.9,3.9v6.68Z";
+const BELL_FOOT = "117.54 329.77 120.02 358.53 140.37 377.53 174.22 377.53 194.57 358.53 197.04 329.77 117.54 329.77";
+
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+const COLOURS = ["#1e1e1e", "#c46e6e", "#b9814f", "#b8a242", "#86a443", "#4d9068", "#3e8a87", "#5884b6", "#6554b5", "#8b4cb6"];
+
 const SHOTS = [
-  { src: "/images/remindyu/Dashboard.png",             num: "01/08", cap: "your month, at a glance." },
-  { src: "/images/remindyu/RemindersForTheDay.png",    num: "02/08", cap: "the day, in order." },
-  { src: "/images/remindyu/ReminderList.png",          num: "03/08", cap: "your icon, your colour." },
-  { src: "/images/remindyu/PriorityPresetsNagging.png", num: "04/08", cap: "high, medium, low. configure the nag." },
-  { src: "/images/remindyu/BeforeBreakfastReminder.png", num: "05/08", cap: "before breakfast. after dinner. anchored to a meal." },
-  { src: "/images/remindyu/LinkedReminder.png",        num: "06/08", cap: "one done. the next fires." },
-  { src: "/images/remindyu/TimedReminder.png",         num: "07/08", cap: "once. daily. yearly. you choose." },
-  { src: "/images/remindyu/AlarmReminder.png",         num: "08/08", cap: "full-screen alarms." },
+  ["Dashboard", "Your month at a glance"],
+  ["RemindersForTheDay", "Today, in order"],
+  ["ReminderList", "Every reminder, with its icon"],
+  ["TimedReminder", "Once, daily, weekly or yearly"],
+  ["LinkedReminder", "Linked to another reminder"],
+  ["BeforeBreakfastReminder", "Anchored to a meal"],
+  ["PriorityPresetsNagging", "Priority presets"],
+  ["AlarmReminder", "Full-screen alarm"],
 ];
 
-const CHAIN_NODES = [
-  { id: "r1", name: "wake up.",            when: "7:00 am" },
-  { id: "r2", name: "morning coffee.",     when: "+ 10 min" },
-  { id: "r3", name: "drink water.",        when: "+ 10 min" },
-  { id: "r4", name: "check the calendar.", when: "+ 5 min" },
-  { id: "r5", name: "leave for work.",     when: "+ 20 min" },
-];
+const PRIO_TEXT = {
+  High: "Full-screen alarm that requires dismissal, vibration pattern, re-alerts every 15 min.",
+  Medium: "Standard notification, short vibration, re-alerts every 30 min.",
+  Low: "Set its sound, vibration and nag interval in Priority Presets.",
+  Custom: "Set the sound, vibration and nag interval for just this reminder.",
+};
 
-const PRIVACY_ROWS = [
-  { label: "data uploaded",    sub: "lifetime",   val: "0 b" },
-  { label: "servers contacted", sub: "since install",  val: "0" },
-  { label: "accounts created", sub: "ever",            val: "0" },
-  { label: "ads served",       sub: "per session",     val: "0" },
-  { label: "cost",             sub: "forever",         val: "$0" },
-];
+const MEALS = { Break: ["Breakfast", "7:00 AM"], Lunch: ["Lunch", "12:30 PM"], Dinner: ["Dinner", "6:30 PM"], Snack: ["Snack", "3:00 PM"] };
 
-/* ── 01: reminders pile up faster than the user can swipe.
-   each fire pushes a new card onto the top of the stack; older
-   cards shift down and dim. periodically the "user" rage-swipes
-   the top one — but more keep coming, and the unread counter
-   climbs visibly. eventually the frame is choked with cards and
-   the demo holds that moment before resetting. */
-function LiveNagDemo() {
-  const FIRE_GAP_MS     = 850;
-  const SWIPE_DURATION  = 340;
-  const MAX_VISIBLE     = 4;
-  const TOTAL_FIRES     = 12;
-  const PRE_PRESS_MS    = 1000;   // hold the full pile, then press done
-  const PRESS_HOLD_MS   = 2000;   // hold the pressed/black state before clearing
-  const CLEAR_DURATION  = 520;
-  const RESET_PAUSE_MS  = 1100;
-  const ENTER_DELAY     = 800;
+const NAG_LINES = ["It's back.", "Still here.", "Back again.", "You can keep going.", "So can it.", "The plants are still thirsty."];
 
-  const [list, setList]   = useState([]);    // [{ id, state }]
-  const [phase, setPhase] = useState("idle"); // idle | piling | piled | prompt | pressed | clearing
-  const [armed, setArmed] = useState(false);
-  const wrapRef = useRef(null);
+const prefersStill = () =>
+  typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Seg({ options, value, onChange }) {
+  return (
+    <div className="seg">
+      {options.map((o) => (
+        <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* The app's opening: dither blooms in, the bell and the wordmark rise.
+   About 2.3 seconds, ends early on any tap, key or scroll, and never runs
+   under reduced motion. */
+function Intro() {
+  const [state, setState] = useState(() => (prefersStill() ? "gone" : "in"));
+  const ref = useRef(null);
+  const canvasRef = useRef(null);
 
   useEffect(() => {
-    if (!wrapRef.current) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) setArmed(true); }),
-      { threshold: 0.4 }
-    );
-    io.observe(wrapRef.current);
-    return () => io.disconnect();
+    if (state !== "in") return;
+    const html = document.documentElement;
+    html.style.overflow = "hidden";
+    const dc = canvasRef.current;
+    const dx = dc.getContext("2d");
+    let W = 0, H = 0, img = null, raf = 0, ended = false, fadeTimer = 0;
+    const size = () => {
+      W = dc.width = Math.ceil(window.innerWidth / 3);
+      H = dc.height = Math.ceil(window.innerHeight / 3);
+      img = dx.createImageData(W, H);
+    };
+    size();
+    window.addEventListener("resize", size);
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = now - t0, k = Math.min(1, t / 1200), s = t / 1000, d = img.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const nx = x / W - 0.5, ny = ((y / H - 0.5) * H) / W, r = Math.hypot(nx, ny) * 2;
+        let v = 0.5 + 0.25 * Math.sin(x * 0.07 + s * 1.3) + 0.25 * Math.sin(y * 0.06 - s + x * 0.025);
+        v *= Math.min(1, Math.max(0, (r - 0.35) / 0.5)) * k;
+        const on = v * 16 > BAYER[(y % 4) * 4 + (x % 4)], i = (y * W + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = on ? 141 : 204;
+        d[i + 3] = 255;
+      }
+      dx.putImageData(img, 0, 0);
+      if (!ended) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    let goRaf = requestAnimationFrame(() => {
+      goRaf = requestAnimationFrame(() => ref.current && ref.current.classList.add("go"));
+    });
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"];
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      clearTimeout(auto);
+      events.forEach((e) => window.removeEventListener(e, end));
+      if (ref.current) ref.current.classList.add("out");
+      html.style.overflow = "";
+      fadeTimer = setTimeout(() => setState("gone"), 500);
+    };
+    const auto = setTimeout(end, 2300);
+    events.forEach((e) => window.addEventListener(e, end, { passive: true }));
+    ref.current.querySelector(".skip").addEventListener("click", end);
+
+    return () => {
+      ended = true;
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(goRaf);
+      clearTimeout(auto);
+      clearTimeout(fadeTimer);
+      window.removeEventListener("resize", size);
+      events.forEach((e) => window.removeEventListener(e, end));
+      html.style.overflow = "";
+    };
+  }, [state]);
+
+  if (state === "gone") return null;
+  const word = "remind.yu".split("");
+  return (
+    <div className="intro" ref={ref}>
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <div className="intro-in" aria-hidden="true">
+        <div className="badge">
+          <svg viewBox="0 0 314.59 377.53"><path d={BELL} /><polygon points={BELL_FOOT} /></svg>
+        </div>
+        <p className="intro-mark">
+          {word.map((ch, i) => (
+            <span key={i} style={{ "--i": i }}>{ch}</span>
+          ))}
+        </p>
+      </div>
+      <button type="button" className="skip">Skip</button>
+    </div>
+  );
+}
+
+/* Dithered circle from the app: the ring's edge drifts on slow random waves. */
+function Ring() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const cv = ref.current;
+    const ctx = cv.getContext("2d");
+    const bell = new Path2D(BELL + "M117.54,329.77l2.48,28.76,20.35,19h33.85l20.35-19,2.47-28.76Z");
+    let p = 0.72, raf = 0;
+    const draw = () => {
+      const s = cv.clientWidth, dpr = window.devicePixelRatio || 1;
+      if (!s) return;
+      const px = Math.round(s * dpr);
+      if (cv.width !== px) cv.width = cv.height = px;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, s, s);
+      const c = s / 2, R = s * 0.48, r = R * 0.8, g = Math.max(2, Math.round(s / 110));
+      ctx.fillStyle = "#171717";
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, 7);
+      ctx.fill();
+      for (let y = 0; y < s; y += g) for (let x = 0; x < s; x += g) {
+        const dx = x + g / 2 - c, dy = y + g / 2 - c, d = Math.hypot(dx, dy);
+        if (d < r - 1 || d > R) continue;
+        const a = Math.atan2(dy, dx), u = (d - r) / (R - r);
+        const w = 0.55 + 0.3 * Math.sin(a * 2 + p * 6.283) + 0.25 * Math.sin(a * 5 - p * 4.1 + u * 4) + 0.15 * Math.sin(a * 9 + p * 2.7);
+        const k = Math.max(0, Math.min(1, w * (1.2 - u)));
+        if (k * 16 > BAYER[((y / g) % 4) * 4 + ((x / g) % 4)]) ctx.fillRect(x, y, g, g);
+      }
+      const bw = r * 0.62, sc = bw / 314.59;
+      ctx.save();
+      ctx.translate(c - bw / 2, c - (377.53 * sc) / 2);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = "#d3d3d3";
+      ctx.fill(bell);
+      ctx.restore();
+    };
+    const ro = new ResizeObserver(draw);
+    ro.observe(cv);
+    if (!prefersStill()) {
+      const t0 = performance.now();
+      const tick = (now) => {
+        p = (now - t0) / 9000;
+        draw();
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
-  useEffect(() => {
-    if (!armed) return;
-    let cancelled = false;
-    let nextId = 0;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  return <canvas ref={ref} className="ring" aria-hidden="true" />;
+}
 
-    (async () => {
-      while (!cancelled) {
-        setList([]);
-        setPhase("idle");
-        await sleep(ENTER_DELAY);
-        setPhase("piling");
+/* A reminder you can try to dismiss. It keeps coming back until Complete. */
+function IgnoreDemo() {
+  const [count, setCount] = useState(0);
+  const [done, setDone] = useState(false);
+  const [phase, setPhase] = useState("idle"); // idle | away | nudge
+  const timer = useRef(0);
 
-        for (let i = 0; i < TOTAL_FIRES; i++) {
-          if (cancelled) return;
-          const id = ++nextId;
-          setList((prev) => [{ id, state: "in" }, ...prev].slice(0, MAX_VISIBLE));
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-          /* every third firing, simulate a rage-swipe — but the next
-             fire arrives faster than the user can keep up. */
-          if (i > 0 && i % 3 === 0) {
-            await sleep(200);
-            if (cancelled) return;
-            setList((prev) =>
-              prev.map((c, idx) => (idx === 0 ? { ...c, state: "out" } : c))
-            );
-            await sleep(SWIPE_DURATION);
-            if (cancelled) return;
-            setList((prev) => prev.filter((c) => c.state !== "out"));
-          }
+  const dismiss = () => {
+    if (phase === "away" || done) return;
+    setPhase("away");
+    const still = prefersStill();
+    timer.current = setTimeout(() => {
+      setCount((n) => n + 1);
+      setPhase(still ? "idle" : "nudge");
+    }, still ? 150 : 900);
+  };
 
-          await sleep(FIRE_GAP_MS);
-        }
-
-        /* finale: hold the full pile, "press" the done button (it
-           inverts to black/shaded), hold the pressed state for ~2s,
-           then clear every card down to empty before looping. */
-        setPhase("piled");
-        await sleep(PRE_PRESS_MS);
-        if (cancelled) return;
-
-        setPhase("pressed");
-        await sleep(PRESS_HOLD_MS);
-        if (cancelled) return;
-
-        setPhase("clearing");
-        setList((prev) => prev.map((c) => ({ ...c, state: "cleared" })));
-        await sleep(CLEAR_DURATION);
-        if (cancelled) return;
-
-        setList([]);
-        setPhase("idle");
-        await sleep(RESET_PAUSE_MS);
-      }
-    })();
-
-    return () => { cancelled = true; };
-  }, [armed]);
+  const state = done
+    ? "Completed"
+    : count
+      ? `Dismissed ${count === 1 ? "once" : count + " times"} · nagging again`
+      : "6:00 PM · Medium";
 
   return (
-    <div className="rmy-stack" ref={wrapRef}>
-      <div className="rmy-stack__label">
-        <span>notifications</span>
-        <span className="now">every 1 min · set by you</span>
+    <div className="card day" aria-live="polite">
+      <h2>Try to ignore it</h2>
+      <p className="sub">This one is set to medium, so in the app it comes back every 30 minutes. Here it comes back straight away.</p>
+      <div
+        className={`item${phase === "away" ? " away" : ""}${phase === "nudge" ? " nudge" : ""}`}
+        onAnimationEnd={() => setPhase("idle")}
+      >
+        <div className="tile" style={{ color: "#4d9068" }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c-4 0-7-3-7-7 0-4.5 7-13 7-13s7 8.5 7 13c0 4-3 7-7 7zm-3.5-7.5c0 2 1.4 3.6 3.3 4l.3-1.5c-1.2-.3-2.1-1.3-2.1-2.5z" /></svg>
+        </div>
+        <div>
+          <b>Water the Plants</b>
+          <small className={!done && count ? "miss" : ""}>{state}</small>
+        </div>
       </div>
-      <div className="rmy-stack__list">
-        {list.map((c, idx) => (
-          <div
-            key={c.id}
-            className={`rmy-noti is-${c.state}`}
-            style={
-              c.state === "in"
-                ? { opacity: Math.max(0.32, 1 - idx * 0.16) }
-                : undefined
-            }
-          >
-            <div className="rmy-noti__icon">rmy</div>
-            <div className="rmy-noti__body">
-              <p className="rmy-noti__title">water the plants.</p>
-              <p className="rmy-noti__sub">medium · re-fires until done.</p>
-              <p className="rmy-noti__time">
-                {idx === 0 ? "now" : `${idx} min ago`}
-              </p>
-            </div>
-            <span
-              className={`rmy-noti__done${idx === 0 && phase === "pressed" ? " is-pressed" : ""}`}
-              aria-hidden="true"
-            >
-              done
-            </span>
-          </div>
-        ))}
+      <div className="acts">
+        <button type="button" className="btn out" onClick={dismiss}>Dismiss</button>
+        <button type="button" className="btn dark" onClick={() => setDone(true)}>Complete</button>
       </div>
-      <p className="rmy-stack__caption">
-        swipes pile up. <span>only "done" stops it.</span>
+      <p className="log">
+        {done
+          ? count
+            ? "Done. That's the only thing that stopped it."
+            : "Done. That's the only button that stops it."
+          : count
+            ? NAG_LINES[Math.min(count - 1, NAG_LINES.length - 1)]
+            : ""}
+        {done && (
+          <button type="button" onClick={() => { setDone(false); setCount(0); }}>Undo</button>
+        )}
       </p>
     </div>
   );
 }
 
-/* ── 02: a linked-reminder chain. each node cycles through
-   waiting (pie countdown in the check circle) > firing (dark,
-   vibrating) > done (checked, faded). loops on hold. */
-function LinkedChainDemo() {
-  const FIRING_MS    = 1500;
-  const WAITING_MS   = 3000;
-  const ENTER_DELAY  = 800;
-  const END_HOLD_MS  = 4000;
-  const RESET_GAP_MS = 900;
-
-  const [doneIdx, setDoneIdx]       = useState(-1);
-  const [firingIdx, setFiringIdx]   = useState(-1);
-  const [waitingIdx, setWaitingIdx] = useState(-1);
-  const [armed, setArmed]           = useState(false);
-  const wrapRef = useRef(null);
-
-  useEffect(() => {
-    if (!wrapRef.current) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) setArmed(true); }),
-      { threshold: 0.35 }
-    );
-    io.observe(wrapRef.current);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!armed) return;
-    let cancelled = false;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    (async () => {
-      await sleep(ENTER_DELAY);
-      while (!cancelled) {
-        setDoneIdx(-1);
-        setFiringIdx(-1);
-        setWaitingIdx(-1);
-        await sleep(400);
-
-        for (let i = 0; i < CHAIN_NODES.length; i++) {
-          if (cancelled) return;
-          /* node fires — dark inverted + vibrating */
-          setWaitingIdx(-1);
-          setFiringIdx(i);
-          await sleep(FIRING_MS);
-          if (cancelled) return;
-          /* mark done; the next node's pie starts counting down */
-          setFiringIdx(-1);
-          setDoneIdx(i);
-          if (i < CHAIN_NODES.length - 1) {
-            setWaitingIdx(i + 1);
-            await sleep(WAITING_MS);
-          }
-        }
-
-        if (cancelled) return;
-        setWaitingIdx(-1);
-        await sleep(END_HOLD_MS);
-        if (cancelled) return;
-        await sleep(RESET_GAP_MS);
-      }
-    })();
-
-    return () => { cancelled = true; };
-  }, [armed]);
-
+function Screens() {
+  const box = useRef(null);
+  const step = (d) => {
+    const el = box.current;
+    if (!el || !el.firstElementChild) return;
+    el.scrollBy({ left: d * (el.firstElementChild.offsetWidth + 16), behavior: prefersStill() ? "auto" : "smooth" });
+  };
   return (
-    <div className="rmy-chain__board" ref={wrapRef}>
-      {CHAIN_NODES.map((n, i) => {
-        const isDone    = i <= doneIdx;
-        const isFiring  = i === firingIdx;
-        const isWaiting = i === waitingIdx;
-        return (
-          <Fragment key={n.id}>
-            <div
-              className={`rmy-chain__node${isDone ? " is-done" : ""}${isFiring ? " is-firing" : ""}`}
-            >
-              <span className="rmy-chain__handle">R{String(i + 1).padStart(2, "0")}</span>
-              <span className="rmy-chain__name">{n.name}</span>
-              <span className="rmy-chain__when">{n.when}</span>
-              {/* key change forces a remount when waiting starts so the
-                  conic-gradient pie animation restarts each cycle. */}
-              <span
-                key={`chk-${i}-${isWaiting ? `w-${doneIdx}` : isDone ? "d" : isFiring ? "f" : "n"}`}
-                className={`rmy-chain__check${isWaiting ? " is-counting" : ""}`}
-                aria-hidden="true"
-              >
-                {isDone && !isFiring ? "✓" : !isWaiting && !isFiring ? "·" : ""}
-              </span>
-            </div>
-            {i < CHAIN_NODES.length - 1 && (
-              <div
-                className={`rmy-chain__edge${i <= doneIdx ? " is-traversed" : ""}`}
-                aria-hidden="true"
-              />
-            )}
-          </Fragment>
-        );
-      })}
-    </div>
+    <section className="card shots-card">
+      <h2>Have a look around</h2>
+      <div
+        className="shots"
+        ref={box}
+        tabIndex={0}
+        aria-label="App screenshots"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") step(1);
+          if (e.key === "ArrowLeft") step(-1);
+        }}
+      >
+        {SHOTS.map(([f, c]) => (
+          <figure key={f}>
+            <img src={`/images/remindyu/${f}.png`} alt={c} loading="lazy" width="1280" height="2856" />
+            <figcaption>{c}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <div className="nav">
+        <button type="button" aria-label="Previous screen" onClick={() => step(-1)}>‹</button>
+        <button type="button" aria-label="Next screen" onClick={() => step(1)}>›</button>
+      </div>
+    </section>
   );
 }
 
 export default function RemindYu() {
-  const [showWordmark, setShowWordmark]   = useState(false);
-  const [ditherMounted, setDitherMounted] = useState(false);
-  const [ditherCovered, setDitherCovered] = useState(true);
-  const [topbarIn, setTopbarIn]           = useState(false);
-  const [reducedMotion] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  );
-
-  /* Dither intro animation — preserved from the prior page. Same
-     resting "paper" pattern, same bloom timing. */
-  const REST_COLOR_NUM   = 6;
-  const REST_CONTRAST    = 1;
-  const REST_BLACK_LEVEL = 0.554;
-  const REST_WHITE_LEVEL = 0.0097;
-  const HIGH_COLOR_NUM   = 16;
-
-  const [animatedColorNum, setAnimatedColorNum] = useState(0);
-  const [animatedContrast, setAnimatedContrast] = useState(0);
-  const introSettledRef = useRef(false);
-
-  const rootRef    = useRef(null);
-  const innerBgRef = useRef(null);
-  const captionRef = useRef(null);
-  const ledeRef    = useRef(null);
-  const subRef     = useRef(null);
-  const ctaRef     = useRef(null);
-  const stageRef   = useRef(null);
-
-  /* Opt into the intro fade-in only if JS reaches this point AND the
-     user has not asked for reduced motion. The relevant elements are
-     visible by default in CSS — they only become hidden once this
-     attribute is set, then the rAF below animates them back in. If
-     the rAF effect never runs (JS error, reduced motion), every
-     section stays accessible. */
-  useLayoutEffect(() => {
-    if (typeof window === "undefined") return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-    const node = rootRef.current;
-    node?.setAttribute("data-rmy-intro", "on");
-    return () => node?.removeAttribute("data-rmy-intro");
-  }, []);
-
-  useEffect(() => {
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    /* Reduced motion: skip the bloom + body/stage fade entirely.
-       Mount the dither at its resting state (animation disabled via
-       the disableAnimation prop), drop the wordmark in immediately,
-       hide the transitional caption, and leave every other element
-       at its CSS default (visible). */
-    if (reduced) {
-      setShowWordmark(true);
-      setAnimatedColorNum(REST_COLOR_NUM);
-      setAnimatedContrast(REST_CONTRAST);
-      introSettledRef.current = true;
-      setDitherMounted(true);
-      setDitherCovered(false);
-      setTopbarIn(true);
-      if (innerBgRef.current) innerBgRef.current.style.opacity = "1";
-      if (captionRef.current) captionRef.current.style.display = "none";
-      return;
-    }
-
-    /* Timeline (ms from page load) — intro caption + dither bloom +
-       wordmark split-in + body fade, then the rest of the page
-       fades in beneath. */
-    const totalMs        = 8000;
-    const introStartMs   = 1000;
-    const introDurationMs = 3000;
-    const introEndMs     = introStartMs + introDurationMs;   // 4000
-    const bloomBackEndMs = 6000;
-    const innerOnMs      = introEndMs;
-    const captionInStartMs  = 300;
-    const captionInEndMs    = 1500;
-    const captionOutStartMs = 2200;
-    const captionOutEndMs   = 3000;
-    const wordmarkAtMs      = 3000;
-    const bodyInStartMs     = 3500;
-    const bodyInEndMs       = 4500;
-    const stageInStartMs    = 4500;
-    const stageInEndMs      = 6500;
-
-    const t0 = performance.now();
-    let rafId;
-
-    const wordmarkTimer = setTimeout(() => setShowWordmark(true), wordmarkAtMs);
-    /* Topbar reveal runs on a timer, not the rAF loop: timers still fire
-       in background/occluded tabs where requestAnimationFrame is fully
-       suspended, so the bar can't get stuck hidden behind data-rmy-intro. */
-    const topbarTimer = setTimeout(() => setTopbarIn(true), bodyInStartMs);
-
-    const lerp = (a, b, t) => a + (b - a) * t;
-    const clamp01 = (t) => Math.max(0, Math.min(1, t));
-
-    const animate = (now) => {
-      const elapsed = Math.min(now - t0, totalMs);
-
-      if (elapsed <= introStartMs) {
-        // hold initial state
-      } else if (elapsed <= introEndMs) {
-        const t = (elapsed - introStartMs) / introDurationMs;
-        setAnimatedColorNum(lerp(0, HIGH_COLOR_NUM, t));
-        setAnimatedContrast(lerp(0, REST_CONTRAST, t));
-      } else if (elapsed <= bloomBackEndMs) {
-        const t = (elapsed - introEndMs) / (bloomBackEndMs - introEndMs);
-        setAnimatedColorNum(lerp(HIGH_COLOR_NUM, REST_COLOR_NUM, t));
-        setAnimatedContrast(REST_CONTRAST);
-      } else if (!introSettledRef.current) {
-        introSettledRef.current = true;
-        setAnimatedColorNum(REST_COLOR_NUM);
-        setAnimatedContrast(REST_CONTRAST);
-      }
-
-      if (innerBgRef.current) {
-        const innerFadeMs = 300;
-        innerBgRef.current.style.opacity = clamp01((elapsed - innerOnMs) / innerFadeMs);
-      }
-
-      if (captionRef.current) {
-        let op;
-        if (elapsed < captionInStartMs) {
-          op = 0;
-        } else if (elapsed < captionInEndMs) {
-          op = clamp01((elapsed - captionInStartMs) / (captionInEndMs - captionInStartMs));
-        } else if (elapsed < captionOutStartMs) {
-          op = 1;
-        } else if (elapsed < captionOutEndMs) {
-          op = 1 - clamp01((elapsed - captionOutStartMs) / (captionOutEndMs - captionOutStartMs));
-        } else {
-          op = 0;
-        }
-        captionRef.current.style.opacity = op;
-      }
-
-      const bodyOp = clamp01((elapsed - bodyInStartMs) / (bodyInEndMs - bodyInStartMs));
-      if (ledeRef.current) ledeRef.current.style.opacity = bodyOp;
-      if (subRef.current)  subRef.current.style.opacity  = bodyOp;
-      if (ctaRef.current)  ctaRef.current.style.opacity  = bodyOp;
-
-      const stageOp = clamp01((elapsed - stageInStartMs) / (stageInEndMs - stageInStartMs));
-      if (stageRef.current) stageRef.current.style.opacity = stageOp;
-
-      if (elapsed < totalMs) rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
-
-    let mountFrame1, mountFrame2;
-    mountFrame1 = requestAnimationFrame(() => {
-      mountFrame2 = requestAnimationFrame(() => setDitherMounted(true));
-    });
-    const uncoverTimer = setTimeout(() => setDitherCovered(false), 400);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      cancelAnimationFrame(mountFrame1);
-      cancelAnimationFrame(mountFrame2);
-      clearTimeout(wordmarkTimer);
-      clearTimeout(topbarTimer);
-      clearTimeout(uncoverTimer);
-    };
-  }, []);
+  const [prio, setPrio] = useState("High");
+  const [when, setWhen] = useState("During");
+  const [meal, setMeal] = useState("Break");
+  const [colour, setColour] = useState(4);
 
   useEffect(() => {
     document.title = "remind.yu";
@@ -454,8 +310,8 @@ export default function RemindYu() {
     if (root) root.style.overflow = "visible";
     if (body) body.style.overflow = "visible";
     if (html) html.style.overflow = "visible";
-    if (body) body.style.background = "#c4c4c4";
-    if (html) html.style.background = "#c4c4c4";
+    if (body) body.style.background = "#cccccc";
+    if (html) html.style.background = "#cccccc";
 
     return () => {
       document.title = "The Yuniverse.";
@@ -468,250 +324,117 @@ export default function RemindYu() {
     };
   }, []);
 
+  const [mealName, mealTime] = MEALS[meal];
+  const mealHelp = when === "During"
+    ? `Reminding daily during ${mealName} at ${mealTime}.`
+    : `Reminding daily 30 mins ${when.toLowerCase()} ${mealName}.`;
+
   return (
-    <div ref={rootRef} className="rmy">
-      {/* ── Top bar ───────────────────────────────────────────── */}
-      <header className={`rmy-topbar${topbarIn ? " is-in" : ""}`}>
-        <div className="rmy-topbar__mark">
-          <a className="rmy-topbar__home" href="/" aria-label="yuniverse — home">
-            <LogoSvg className="rmy-topbar__yuni" ariaHidden />
-          </a>
-          <span className="rmy-topbar__divider" aria-hidden="true">/</span>
-          <a className="rmy-topbar__wordmark" href="#top">remind.yu</a>
-        </div>
-        <div className="rmy-topbar__right">
-          <span className="rmy-topbar__live">v1.4 · live on play store</span>
-          <a href="/remind.yu/privacy/">privacy</a>
-          <a href={PLAY_URL} target="_blank" rel="noopener noreferrer">get the app</a>
-        </div>
-      </header>
+    <div className="rmy2">
+      <Intro />
 
-      {/* ── Hero ──────────────────────────────────────────────── */}
-      <section className="rmy-hero" id="top">
-        <p ref={captionRef} className="rmy-caption">
-          an app that's designed to&hellip;
-        </p>
+      <div className="wrap">
+        <header className="bar">
+          <a className="name" href="/remind.yu/">remind.yu</a>
+          <nav>
+            <a href="/">Yuniverse</a>
+            <a href="/remind.yu/privacy/">Privacy</a>
+            <a className="get" href={PLAY_URL}>Get the app</a>
+          </nav>
+        </header>
 
-        <div className="rmy-dither" aria-hidden="true">
-          <div
-            className="rmy-dither__cover"
-            style={{ opacity: ditherCovered ? 1 : 0 }}
-          />
-          {ditherMounted && (
-            <Dither
-              waveColor={[0.554, 0.554, 0.554]}
-              colorNum={animatedColorNum}
-              waveAmplitude={0.3}
-              waveFrequency={0.8}
-              waveSpeed={0.04}
-              disableAnimation={reducedMotion}
-              enableMouseInteraction={false}
-              pixelSize={2}
-              blackLevel={REST_BLACK_LEVEL}
-              whiteLevel={REST_WHITE_LEVEL}
-              whiteCutoff={0.2}
-              contrastAmount={animatedContrast}
-              clearColor="#c4c4c4"
-            />
-          )}
-          <div className="rmy-dither__inner">
-            <div ref={innerBgRef} className="rmy-dither__bg" style={{ opacity: 0 }} />
-            <svg
-              className="rmy-dither__logo"
-              aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 314.59 377.53"
-            >
-              <path d="M278.03,221.41l5.83-84.49-41.61-75.24-52.3-21.2V14.97l-14.97-14.97h-35.39l-14.97,14.97v25.52l-52.3,21.2-41.61,75.24,5.83,84.49L0,262.72l15.17,56.86h284.26l15.17-56.86-36.55-41.31ZM166.44,35.59h-18.29v-6.68l3.9-3.9h10.5l3.9,3.9v6.68Z" />
-              <polygon points="117.54 329.77 120.02 358.53 140.37 377.53 174.22 377.53 194.57 358.53 197.04 329.77 117.54 329.77" />
-            </svg>
+        <section className="hero">
+          <div className="card count">
+            <Ring />
+            <h1>remind.yu</h1>
+            <p>keeps reminding you until you tap Done</p>
+            <a className="btn dark" href={PLAY_URL}>Get it on Google Play</a>
           </div>
-        </div>
-
-        <div className="rmy-wordmark-wrap">
-          {showWordmark ? (
-            <SplitText
-              text="remind.yu"
-              className="rmy-wordmark"
-              tag="h1"
-              splitType="chars"
-              from={{ opacity: 0, y: 20 }}
-              to={{ opacity: 1, y: 0 }}
-              duration={1.1}
-              delay={70}
-              ease="power3.out"
-              textAlign="center"
-            />
-          ) : (
-            <h1 className="rmy-wordmark" style={{ visibility: "hidden" }}>
-              remind.yu
-            </h1>
-          )}
-        </div>
-
-        <p ref={ledeRef} className="rmy-lede">
-          it nags you. so you never forget.
-        </p>
-        <p ref={subRef} className="rmy-sub">
-          free, private, on-device. designed to repeat itself
-          until the things you said you'd do, get done.
-        </p>
-        <a
-          ref={ctaRef}
-          className="rmy-cta"
-          href={PLAY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span className="rmy-cta__label">get it on google play</span>
-          <span className="rmy-cta__arrow" aria-hidden="true">→</span>
-        </a>
-      </section>
-
-      {/* ── Everything below the hero fades in once the intro settles ── */}
-      <div ref={stageRef} className="rmy-stage">
-
-        {/* 01 · the nag */}
-        <section className="rmy-section">
-          <div className="rmy-head">
-            <span className="rmy-head__title">01 · the nag</span>
-            <span className="rmy-head__status is-live">live preview</span>
-          </div>
-          <div className="rmy-demo">
-            <div className="rmy-demo__copy">
-              <h2>
-                fires on schedule. <em>swipes don't matter.</em>
-              </h2>
-              <p className="rmy-body">
-                you pick the interval — every minute, every hour, every day.
-                it fires on that schedule, full stop. swipe it away and you'll
-                get the same notification at the next tick. snooze doesn't
-                exist here.
-              </p>
-              <p className="rmy-body">
-                the only way out is to tap done. until then,
-                it keeps coming back at exactly the rate you asked for.
-              </p>
-            </div>
-            <LiveNagDemo />
-          </div>
+          <IgnoreDemo />
         </section>
 
-        {/* 02 · linked reminders */}
-        <section className="rmy-section">
-          <div className="rmy-head">
-            <span className="rmy-head__title">02 · linked reminders</span>
-            <span className="rmy-head__status is-live">live preview</span>
+        <section className="grid">
+          <div className="card feat">
+            <h2>Choose how pushy it gets</h2>
+            <p className="lead">Each priority has its own sound, vibration and nag interval.</p>
+            <p className="label">Priority</p>
+            <Seg options={["High", "Medium", "Low", "Custom"]} value={prio} onChange={setPrio} />
+            <p className="help">{PRIO_TEXT[prio]}</p>
           </div>
-          <div className="rmy-chain">
-            <div className="rmy-chain__copy">
-              <h2>one done. the next fires.</h2>
-              <p className="rmy-body">
-                a reminder can be linked to another — firing a
-                set number of minutes before, during, or after the first is
-                marked done. routines, without the spreadsheet.
-              </p>
-              <p className="rmy-body">
-                wake up. coffee. water. calendar. leave. each one nudges the
-                next into the queue.
-              </p>
-            </div>
-            <LinkedChainDemo />
-          </div>
-        </section>
 
-        {/* 03 · privacy meter */}
-        <section className="rmy-section" id="privacy">
-          <div className="rmy-head">
-            <span className="rmy-head__title">03 · privacy, by metric</span>
-            <span>tx · 0 bytes</span>
+          <div className="card feat">
+            <h2>Link it to a meal</h2>
+            <p className="lead">Set your mealtimes once. Reminders can follow them instead of a clock.</p>
+            <p className="label">Reminder Type</p>
+            <Seg options={["Before", "During", "After"]} value={when} onChange={setWhen} />
+            <p className="label">Select Meal</p>
+            <Seg options={["Break", "Lunch", "Dinner", "Snack"]} value={meal} onChange={setMeal} />
+            <p className="help">{mealHelp}</p>
           </div>
-          <div className="rmy-priv">
-            <div className="rmy-priv__copy">
-              <h2>the data your phone sends about your reminders. all of it.</h2>
-              <p className="rmy-body">
-                remind.yu does not request the internet permission. it is
-                technically incapable of sending data anywhere — no analytics,
-                no telemetry, no ad ids.
-              </p>
-              <a className="rmy-cta" href="/remind.yu/privacy/" style={{ marginTop: "1rem" }}>
-                <span className="rmy-cta__label">read the privacy policy</span>
-                <span className="rmy-cta__arrow" aria-hidden="true">→</span>
-              </a>
+
+          <div className="card feat">
+            <h2>Chain one to the next</h2>
+            <p className="lead">A linked reminder fires a set time before, during or after another one is done.</p>
+            <div className="chain">
+              <div className="row">
+                <div className="tile" style={{ color: "#b9814f" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h14v2H4zM18 8h-1V5H3v8a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5v-1h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2zm0 4h-1V9h1z" /></svg></div>
+                <div><b>Morning Coffee</b><small>7:00 AM · Mon to Fri</small></div>
+              </div>
+              <div className="link" />
+              <div className="row">
+                <div className="tile" style={{ color: "#3e8a87" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v6H7zm4 0h2v6h-2zm4 0h2v6h-2zM5 9h14v3a7 7 0 0 1-6 6.9V22h-2v-3.1A7 7 0 0 1 5 12z" /></svg></div>
+                <div><b>Brush Teeth</b><small>15 mins after Morning Coffee</small></div>
+              </div>
+              <div className="link" />
+              <div className="row">
+                <div className="tile" style={{ color: "#5884b6" }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z" /></svg></div>
+                <div><b>Check Emails</b><small>10 mins after Brush Teeth</small></div>
+              </div>
             </div>
-            <div className="rmy-meters">
-              {PRIVACY_ROWS.map((row) => (
-                <div key={row.label} className="rmy-mrow">
-                  <span className="rmy-mrow__name">
-                    <strong>{row.label}</strong>{row.sub}
-                  </span>
-                  <span className="rmy-mrow__val">{row.val}</span>
-                </div>
+          </div>
+
+          <div className="card feat">
+            <h2>Give it a colour</h2>
+            <p className="lead">Every reminder gets its own icon and colour, so a full day still reads at a glance.</p>
+            <div className="sw">
+              {COLOURS.map((c, i) => (
+                <button
+                  key={c}
+                  type="button"
+                  style={{ "--c": c }}
+                  aria-label={`Colour ${i + 1}`}
+                  aria-pressed={i === colour}
+                  onClick={() => setColour(i)}
+                />
               ))}
             </div>
+            <div className="preview" style={{ "--c": COLOURS[colour] }}>
+              <div className="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6a2 2 0 0 0-1.7-1c-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z" /></svg></div>
+              <div><b>Morning Jog</b><small>6:00 AM · Weekly on Mon to Sat</small></div>
+            </div>
           </div>
-        </section>
 
-        {/* 04 · screenshots, horizontal scroll */}
-        <section className="rmy-section">
-          <div className="rmy-head">
-            <span className="rmy-head__title">04 · the app · scroll →</span>
-            <span>{SHOTS.length} frames</span>
-          </div>
-          <h2 className="rmy-h2" style={{ maxWidth: "22ch" }}>
-            eight ways of saying — do the thing.
-          </h2>
-          <div className="rmy-shots">
-            {SHOTS.map((s) => (
-              <figure className="rmy-shots__cell" key={s.num}>
-                <div className="rmy-phone">
-                  <img className="rmy-phone__screen" src={s.src} alt="" />
-                </div>
-                <div className="rmy-shots__meta">
-                  <span>{s.num}</span>
-                  <span>· · ·</span>
-                </div>
-                <p className="rmy-shots__cap">{s.cap}</p>
-              </figure>
-            ))}
-          </div>
-        </section>
-
-        {/* 05 · final CTA */}
-        <section className="rmy-section" id="get">
-          <div className="rmy-head">
-            <span className="rmy-head__title">05 · get the app</span>
-            <span>android 9+ · ~5 mb</span>
-          </div>
-          <div className="rmy-final">
-            <h2 className="rmy-final__h">
-              here's your last reminder to get the app.
-            </h2>
+          <div className="card priv wide-card">
+            <h2>Your reminders stay on your phone</h2>
             <div>
-              <a
-                className="rmy-cta rmy-cta--big"
-                href={PLAY_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="rmy-cta__label">get it on google play</span>
-                <span className="rmy-cta__arrow" aria-hidden="true">→</span>
-              </a>
+              <p>remind.yu doesn't ask for internet access, so it has no way to send your reminders anywhere. No account, no ads, no analytics.</p>
+              <a href="/remind.yu/privacy/">Read the privacy policy</a>
             </div>
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="rmy-footer">
-          <span>© 2026 yuniverse australia</span>
-          <span>revolves around you.</span>
-          <span>
-            <a href="/remind.yu/privacy/">privacy</a>
-            &nbsp;/&nbsp;
-            <a href="/remind.yu/terms/">terms</a>
-          </span>
-        </footer>
+        <Screens />
 
+        <section className="end">
+          <h2>This is your reminder to get it.</h2>
+          <a className="btn dark" href={PLAY_URL}>Get it on Google Play</a>
+        </section>
+
+        <footer className="foot">
+          <a href="/remind.yu/privacy/">Privacy</a>
+          <a href="/remind.yu/terms/">Terms</a>
+          <span>&copy; 2026 Yuniverse Australia</span>
+        </footer>
       </div>
     </div>
   );
